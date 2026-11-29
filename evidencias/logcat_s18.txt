@@ -1,0 +1,14 @@
+﻿--------- beginning of main
+11-29 15:32:53.927  5899  5899 D TPIS1_LIFECYCLE: onCreate (savedInstanceState=false)
+11-29 15:32:54.218  5899  5899 D TPIS1_VIEWMODEL: IncidenciaViewModel creado (instancia=145238713)
+11-29 15:32:54.245  5899  5899 D TPIS1_LIFECYCLE: onStart
+11-29 15:32:54.260  5899  5899 D TPIS1_LIFECYCLE: onResume (sensores registrados)
+11-29 15:32:55.314  5899  5899 D TPIS1_ROOM: Flow Room -> 0 incidencia(s) recuperada(s)
+11-29 15:33:06.284  5899  5899 D TPIS1_VIEWMODEL: Evento seleccionarPrioridad -> 'Alta'
+11-29 15:33:10.458  5899  5899 D TPIS1_ROOM: Incidencia guardada en Room: titulo='Falla en proyector aula 5', prioridad='Alta'
+11-29 15:33:10.491  5899  5899 D TPIS1_ROOM: Flow Room -> 1 incidencia(s) recuperada(s)
+11-29 15:33:17.051  6119  6119 D TPIS1_LIFECYCLE: onCreate (savedInstanceState=false)
+11-29 15:33:17.307  6119  6119 D TPIS1_VIEWMODEL: IncidenciaViewModel creado (instancia=145238713)
+11-29 15:33:17.330  6119  6119 D TPIS1_LIFECYCLE: onStart
+11-29 15:33:17.344  6119  6119 D TPIS1_LIFECYCLE: onResume (sensores registrados)
+11-29 15:33:17.373  6119  6119 D TPIS1_ROOM: Flow Room -> 1 incidencia(s) recuperada(s)
