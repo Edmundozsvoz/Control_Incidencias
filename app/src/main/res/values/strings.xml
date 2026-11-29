@@ -9,9 +9,12 @@
     <string name="incident_title_helper">Ejemplo: Falla de conexión</string>
     <string name="incident_description_hint">Descripción breve</string>
     <string name="incident_description_helper">Explica qué ocurrió y dónde.</string>
-    <string name="create_report">Crear reporte</string>
+    <string name="create_report">Guardar incidencia</string>
     <string name="empty_report_status">Aún no hay reporte creado.</string>
     <string name="report_status_label">ESTADO DEL REPORTE</string>
+    <string name="saved_incidents_label">INCIDENCIAS GUARDADAS (ROOM)</string>
+    <string name="saved_incidents_empty">No hay incidencias guardadas en la base local.</string>
+    <string name="saved_incidents_count">%1$d guardada(s)</string>
     <string name="priority_label">Prioridad de la incidencia (toque para seleccionar)</string>
     <string name="priority_low">Baja</string>
     <string name="priority_medium">Media</string>

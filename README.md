@@ -1,39 +1,37 @@
 # Registro de Incidencias
 
-Aplicación Android académica en Kotlin que permite capturar el título, la descripción y la prioridad de una incidencia, preparar un reporte reactivo, monitorizar sensores en tiempo real, auditar el ciclo de vida de la `Activity` y separar el estado de la interfaz mediante un **`ViewModel`**.
+Aplicación Android académica en Kotlin que cierra técnicamente el proyecto **RegistroIncidencias** integrando formulario reactivo, monitoreo de sensores en tiempo real, bitácora del ciclo de vida, separación de estado con **`ViewModel`** y **persistencia local con Room 2.x** (`Entity`, `DAO` y `RoomDatabase` Singleton).
 
-Este avance corresponde a la **Semana 16: Práctica Individual con Entrega — Estado de pantalla con ViewModel en `RegistroIncidencias`** de la asignatura **Técnicas de Producción Industrial de Software I** (Ciclo 02-2026).
-
----
-
-## Separación de Estado con `IncidenciaViewModel` (Semana 16)
-
-Se separó el estado de negocio y formulario de la capa de vista creando la clase [`IncidenciaViewModel`](app/src/main/java/com/example/etps1/IncidenciaViewModel.kt) (`: ViewModel()`), mientras [`MainActivity`](app/src/main/java/com/example/etps1/MainActivity.kt) se encarga exclusivamente de renderizar la UI y reenviar los eventos del usuario.
-
-### ¿Qué estado pertenece al `ViewModel` y qué estado pertenece a la UI?
-
-| Capa | Responsabilidad y estado administrado | Sobrevive a rotación |
-| :--- | :--- | :---: |
-| **`IncidenciaViewModel`** | `titulo`, `descripcion`, `prioridad`, `reportePreparado` y las acciones de actualización (`actualizarTitulo`, `actualizarDescripcion`, `seleccionarPrioridad`, `prepararReporte`, `limpiarFormulario`). | Sí |
-| **`MainActivity` (UI)** | Referencias de vistas (`TextInputEditText`, `MaterialCardView`, `TextView`), foco de entrada (`requestFocus`), errores visuales (`error`), mensajes efímeros (`Toast`) y suscripción temporal a sensores en `onResume`/`onPause`. | No (se recrea con la vista) |
+Este avance corresponde a la **Semana 18: Actividad de Integración Final — Persistencia local y preparación del proyecto final** de la asignatura **Técnicas de Producción Industrial de Software I** (Ciclo 02-2026).
 
 ---
 
-## Bitácora del Ciclo de Vida y Logs (`Logcat`)
+## Persistencia Local con Room 2.x (Semana 18)
 
-`MainActivity` y `IncidenciaViewModel` registran trazas mediante `TPIS1_LIFECYCLE` y `TPIS1_VIEWMODEL` para verificar cómo `IncidenciaViewModel` conserva la misma instancia mientras la `Activity` se destruye y recrea al rotar (`onDestroy(isChangingConfigurations=true)` → `onCreate(savedInstanceState=true)`):
+Se implementó la capa de base de datos SQLite mediante la familia **`androidx.room` (2.8.4)** con **KSP (2.3.6)** sin habilitar consultas en el hilo principal:
+
+- **[`Incidencia.kt`](app/src/main/java/com/example/etps1/Incidencia.kt) (`@Entity`):** Modela la tabla `Incidencia` con `id` autogenerado (`@PrimaryKey(autoGenerate = true)`), `titulo`, `descripcion` y `prioridad`.
+- **[`IncidenciaDao.kt`](app/src/main/java/com/example/etps1/IncidenciaDao.kt) (`@Dao`):** Expone `@Insert suspend fun insertar(incidencia: Incidencia)` y `@Query("SELECT * FROM Incidencia ORDER BY id DESC") fun listar(): Flow<List<Incidencia>>`.
+- **[`AppDatabase.kt`](app/src/main/java/com/example/etps1/AppDatabase.kt) (`@Database`):** Base de datos `RoomDatabase` con patrón **Singleton** (`AppDatabase.getInstance(context.applicationContext)`) mediante `Room.databaseBuilder(...)`.
+- **Conexión UI ↔ ViewModel ↔ Room:** [`IncidenciaViewModel`](app/src/main/java/com/example/etps1/IncidenciaViewModel.kt) inserta incidencias en segundo plano usando `viewModelScope.launch` y expone `incidenciasGuardadas: Flow<List<Incidencia>>`, recolectado por [`MainActivity`](app/src/main/java/com/example/etps1/MainActivity.kt) con `lifecycleScope.launch` + `repeatOnLifecycle(Lifecycle.State.STARTED)`.
+
+---
+
+## Arquitectura del Proyecto
+
+| Capa | Archivo | Responsabilidad |
+| :--- | :--- | :--- |
+| **UI (`Activity`)** | `MainActivity.kt` + `activity_main.xml` | Renderiza el formulario, la tarjeta **Incidencias guardadas (Room)**, el tablero de sensores y reenvía eventos al `ViewModel`. |
+| **Estado (`ViewModel`)** | `IncidenciaViewModel.kt` | Mantiene el estado del formulario ante rotaciones, valida campos, inserta en Room vía `viewModelScope.launch` y expone el `Flow` de incidencias. |
+| **Persistencia (`Room`)** | `Incidencia.kt`, `IncidenciaDao.kt`, `AppDatabase.kt` | Almacenamiento local persistente en SQLite que sobrevive al cierre forzado y reapertura de la aplicación. |
+
+---
+
+## Cómo Filtrar Trazas en Logcat
 
 ```text
-package:com.example.etps1 (tag:TPIS1_LIFECYCLE | tag:TPIS1_VIEWMODEL)
+package:com.example.etps1 (tag:TPIS1_ROOM | tag:TPIS1_VIEWMODEL | tag:TPIS1_LIFECYCLE)
 ```
-
----
-
-## Funcionalidades Acumuladas del Proyecto
-
-- **Formulario reactivo con `ViewModel`:** Validación contextual de campos obligatorios, teclado configurado (`textCapSentences`, `actionNext`, `actionDone`) y selector táctil de prioridad (**Baja**, **Media**, **Alta**) conectado a `IncidenciaViewModel`.
-- **Tablero de diagnóstico del dispositivo:** Monitoreo en tiempo real de **Acelerómetro** (`Sensor.TYPE_ACCELEROMETER`) y **Proximidad** (`Sensor.TYPE_PROXIMITY`).
-- **Bitácora de ciclo de vida:** Trazas de callbacks (`onCreate`, `onStart`, `onRestart`, `onResume`, `onPause`, `onStop`, `onSaveInstanceState`, `onDestroy`).
 
 ---
 

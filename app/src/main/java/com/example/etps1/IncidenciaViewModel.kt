@@ -1,14 +1,22 @@
 package com.example.etps1
 
+import android.app.Application
 import android.util.Log
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 /**
- * Contenedor de estado sencillo para la pantalla de Registro de Incidencias (Semana 16).
- * Mantiene los datos del formulario y responde a los eventos de la UI sobreviviendo
- * a cambios de configuracion (como la rotacion de pantalla).
+ * ViewModel de la pantalla RegistroIncidencias conectado a Room (Semana 18).
+ * Gestiona el estado del formulario, inserta incidencias mediante viewModelScope.launch
+ * y expone el flujo reactivo listar() desde IncidenciaDao.
  */
-class IncidenciaViewModel : ViewModel() {
+class IncidenciaViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val dao: IncidenciaDao = AppDatabase.getInstance(application).incidenciaDao()
+
+    val incidenciasGuardadas: Flow<List<Incidencia>> = dao.listar()
 
     var titulo: String = ""
         private set
@@ -32,7 +40,6 @@ class IncidenciaViewModel : ViewModel() {
             if (reportePreparado) {
                 reportePreparado = false
             }
-            Log.d(TAG_VIEWMODEL, "Evento actualizarTitulo -> '$titulo'")
         }
     }
 
@@ -42,7 +49,6 @@ class IncidenciaViewModel : ViewModel() {
             if (reportePreparado) {
                 reportePreparado = false
             }
-            Log.d(TAG_VIEWMODEL, "Evento actualizarDescripcion -> '$descripcion'")
         }
     }
 
@@ -58,24 +64,27 @@ class IncidenciaViewModel : ViewModel() {
         return false
     }
 
-    fun prepararReporte(): Boolean {
+    fun guardarIncidencia(): Boolean {
         titulo = titulo.trim()
         descripcion = descripcion.trim()
         val valido = titulo.isNotEmpty() && descripcion.isNotEmpty()
         reportePreparado = valido
-        Log.d(
-            TAG_VIEWMODEL,
-            "Evento prepararReporte -> valido=$valido, titulo='$titulo', prioridad='$prioridad'"
-        )
-        return valido
-    }
 
-    fun limpiarFormulario() {
-        titulo = ""
-        descripcion = ""
-        prioridad = PRIORITY_MEDIUM
-        reportePreparado = false
-        Log.d(TAG_VIEWMODEL, "Evento limpiarFormulario -> Estado reiniciado")
+        if (valido) {
+            val nuevaIncidencia = Incidencia(
+                titulo = titulo,
+                descripcion = descripcion,
+                prioridad = prioridad
+            )
+            viewModelScope.launch {
+                dao.insertar(nuevaIncidencia)
+                Log.d(
+                    TAG_ROOM,
+                    "Incidencia guardada en Room: titulo='${nuevaIncidencia.titulo}', prioridad='${nuevaIncidencia.prioridad}'"
+                )
+            }
+        }
+        return valido
     }
 
     override fun onCleared() {
@@ -85,6 +94,7 @@ class IncidenciaViewModel : ViewModel() {
 
     companion object {
         private const val TAG_VIEWMODEL = "TPIS1_VIEWMODEL"
+        private const val TAG_ROOM = "TPIS1_ROOM"
         const val PRIORITY_LOW = "Baja"
         const val PRIORITY_MEDIUM = "Media"
         const val PRIORITY_HIGH = "Alta"

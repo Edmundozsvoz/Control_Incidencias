@@ -16,10 +16,14 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 
 class MainActivity : AppCompatActivity(), SensorEventListener {
@@ -31,6 +35,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var descriptionInput: TextInputEditText
     private lateinit var statusText: TextView
     private lateinit var statusDetailText: TextView
+    private lateinit var savedIncidentsCountText: TextView
+    private lateinit var savedIncidentsListText: TextView
 
     // ── Priority views ───────────────────────────────────────────────────────
     private lateinit var cardPriorityLow: MaterialCardView
@@ -74,6 +80,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         setupSensor()
         syncUiFromViewModel(savedInstanceState != null)
         observeFormState()
+        observeSavedIncidents()
 
         findViewById<Button>(R.id.createReportButton).setOnClickListener {
             prepareReport()
@@ -120,6 +127,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         descriptionInput = findViewById(R.id.descriptionInput)
         statusText = findViewById(R.id.statusText)
         statusDetailText = findViewById(R.id.statusDetailText)
+        savedIncidentsCountText = findViewById(R.id.savedIncidentsCountText)
+        savedIncidentsListText = findViewById(R.id.savedIncidentsListText)
 
         cardPriorityLow = findViewById(R.id.cardPriorityLow)
         cardPriorityMedium = findViewById(R.id.cardPriorityMedium)
@@ -352,11 +361,36 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
+    private fun observeSavedIncidents() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.incidenciasGuardadas.collect { lista ->
+                    renderSavedIncidents(lista)
+                }
+            }
+        }
+    }
+
+    private fun renderSavedIncidents(lista: List<Incidencia>) {
+        Log.d(TAG_ROOM, "Flow Room -> ${lista.size} incidencia(s) recuperada(s)")
+        savedIncidentsCountText.text = getString(R.string.saved_incidents_count, lista.size)
+        if (lista.isEmpty()) {
+            savedIncidentsListText.setText(R.string.saved_incidents_empty)
+            savedIncidentsListText.setTextColor(ContextCompat.getColor(this, R.color.body_text))
+        } else {
+            val texto = lista.joinToString("\n\n") { item ->
+                "#${item.id} · ${item.titulo} [${item.prioridad}]\n${item.descripcion}"
+            }
+            savedIncidentsListText.text = texto
+            savedIncidentsListText.setTextColor(ContextCompat.getColor(this, R.color.title_text))
+        }
+    }
+
     private fun prepareReport() {
         viewModel.actualizarTitulo(titleInput.text?.toString().orEmpty())
         viewModel.actualizarDescripcion(descriptionInput.text?.toString().orEmpty())
 
-        val valid = viewModel.prepararReporte()
+        val valid = viewModel.guardarIncidencia()
         val titleOk = viewModel.titulo.isNotEmpty()
         val descOk = viewModel.descripcion.isNotEmpty()
 
@@ -397,5 +431,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     companion object {
         private const val TAG_LIFECYCLE = "TPIS1_LIFECYCLE"
         private const val TAG_VIEWMODEL = "TPIS1_VIEWMODEL"
+        private const val TAG_ROOM = "TPIS1_ROOM"
     }
 }
